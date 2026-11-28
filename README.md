@@ -9,47 +9,46 @@ Beware, there's auto-stop in these dockers after idling too long (useful not to 
 
 The run sequence: freshly created Salad account → Claude Code running on a Salad GPU. Steps 1–2 are the web UI (orgs and projects **cannot** be created through the public API), everything after is this repo. `yours` = your own org / project / group names; `https://<group>.salad.cloud` is the group's `networking.dns` (https, 443 — Cloudflare fronts it, the in-container port is not forwardable), printed by `start` / `list` / `describe`.
 
-#**1. portal.salad.com** — sign up, create the **organization** and a **project**, copy the account **API key** (it is account-wide; group-scoped keys don't exist). add your ssh key (it's in your users "SSH Keys"), ssh key is required only if you use sl_admin.py with "--min-bw-mbps XYZ", we check bandwidth inside container via ssh, it's the only way doing it before group becomes "ready", and it becomes ready only after download of model's gguf is compteted and llama is up. 
+1. **1. portal.salad.com** — sign up, create the **organization** and a **project**, copy the account **API key** (it is account-wide; group-scoped keys don't exist). add your ssh key (it's in your users "SSH Keys"), ssh key is required only if you use sl_admin.py with "--min-bw-mbps XYZ", we check bandwidth inside container via ssh, it's the only way doing it before group becomes "ready", and it becomes ready only after download of model's gguf is compteted and llama is up. 
 
-# 2. keys on disk — gitignored, chmod 600, never printed
+2. keys on disk — gitignored, chmod 600, never printed
 printf '%s' "<SALAD_API_KEY>" > deploy/salad_api.txt && chmod 600 deploy/salad_api.txt
 cp deploy/salad_api.txt claude/salad_api.txt          # the gateway stack reads its own copy
 printf '%s' "<HF_TOKEN>" > deploy/hft.txt && chmod 600 deploy/hft.txt
 
-# 3. register them in the fleet map (the API has no list-orgs / list-projects,
-#    so this tool walks utils/fleet.json)
+3. register them in the fleet map (the API has no list-orgs / list-projects, so this tool walks utils/fleet.json)
 python3 utils/sl_admin.py create-org     yours --project your_project --register-only
 python3 utils/sl_admin.py create-project yours your_project --register-only
 
-# 4. CREATE the group — FREE (--no-start; CREATE and PATCH are free, only START bills)
-#    pick a card first (FREE): hourly prices per priority tier + availability counts —
-#    rtx3080ti,rtx3080,rtx3090,rtx3090ti,rtx4080,rtx4090,rtx5090
+4. CREATE the group — FREE (--no-start; CREATE and PATCH are free, only START bills)
+    pick a card first (FREE): hourly prices per priority tier + availability counts —
+    rtx3080ti,rtx3080,rtx3090,rtx3090ti,rtx4080,rtx4090,rtx5090
 python3 utils/sl_admin.py --query --gpu rtx3090,rtx4090
 python3 utils/sl_admin.py deploy --type q6 --org yours --project your_project --group your_group \
     --gpu rtx3090 --prio med -- --idle-shutdown heartbeat --stop-key deploy/salad_api.txt
-#   the same, straight from the deployer (its built-in defaults ARE the Claude Code
-#   backend profile: q6 mtp-vision image, Q5_K_M, CTX 90000, rtx3090):
+   the same, straight from the deployer (its built-in defaults ARE the Claude Code
+   backend profile: q6 mtp-vision image, Q5_K_M, CTX 90000, rtx3090):
 python3 -I deploy/deploy_qwen38_27b.py --org yours --project your_project --group your_group \
     --idle-shutdown heartbeat --stop-key deploy/salad_api.txt --no-start
 
-# 5. START it — PAID. --min-bw-mbps is the bandwidth arbitrator: a slow HF download
-#    POSTs /reallocate (new node, max 3 shots, 4th host kept), the group is never stopped
+5. START it — PAID. --min-bw-mbps is the bandwidth arbitrator: a slow HF download
+    POSTs /reallocate (new node, max 3 shots, 4th host kept), the group is never stopped
 python3 utils/sl_admin.py start yours --min-bw-mbps 100
 python3 utils/sl_admin.py wait  yours          # polls until an instance reports ready
 
-# 6. smoke test the gateway (no proxy — known-answer questions)
+6. smoke test the gateway (no proxy — known-answer questions)
 ./claude/sl_curl.sh -url https://<group>.salad.cloud -m qwen38-27b
 
-# 7. run claude code via proxy (proxy adds salad's api key to headers)
+7. run claude code via proxy (proxy adds salad's api key to headers)
 claude/cl_salad https://<group>.salad.cloud    # group already live: proxy + claude only
 
-# 8. stop group (you will be asked which group to stop)
+8. stop group (you will be asked which group to stop)
 python3 utils/sl_admin.py stop yours
 
-# 9 check money left
+9 check money left
 python3 utils/billing.py
 
-# 10. On next runs, you simply start group and fire claude 
+10. On next runs, you simply start group and fire claude 
 python3 utils/sl_admin.py start yours --min-bw-mbps 100
 python3 utils/sl_admin.py wait  yours
 claude/cl_salad https://<group>.salad.cloud    # group already live: proxy + claude only
