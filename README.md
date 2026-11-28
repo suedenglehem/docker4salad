@@ -32,17 +32,17 @@ python3 -I deploy/deploy_qwen38_27b.py --org yours --project your_project --grou
     --idle-shutdown heartbeat --stop-key deploy/salad_api.txt --no-start
 
 5. START it — PAID. --min-bw-mbps is the bandwidth arbitrator: a slow HF download
-    POSTs /reallocate (new node, max 3 shots, 4th host kept), the group is never stopped
+   POSTs /reallocate (new node, max 3 shots, 4th host kept), the group is never stopped
 python3 utils/sl_admin.py start yours --min-bw-mbps 100
 python3 utils/sl_admin.py wait  yours          # polls until an instance reports ready
 
-6. smoke test the gateway (no proxy — known-answer questions)
+7. smoke test the gateway (no proxy — known-answer questions)
 ./claude/sl_curl.sh -url https://<group>.salad.cloud -m qwen38-27b
 
-7. run claude code via proxy (proxy adds salad's api key to headers)
+8. run claude code via proxy (proxy adds salad's api key to headers)
 claude/cl_salad https://<group>.salad.cloud    # group already live: proxy + claude only
 
-8. stop group (you will be asked which group to stop)
+9. stop group (you will be asked which group to stop)
 python3 utils/sl_admin.py stop yours
 
 9 check money left
