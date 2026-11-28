@@ -11,7 +11,6 @@ The run sequence: freshly created Salad account → Claude Code running on a Sal
 
 #**1. portal.salad.com** — sign up, create the **organization** and a **project**, copy the account **API key** (it is account-wide; group-scoped keys don't exist). add your ssh key (it's in your users "SSH Keys"), ssh key is required only if you use sl_admin.py with "--min-bw-mbps XYZ", we check bandwidth inside container via ssh, it's the only way doing it before group becomes "ready", and it becomes ready only after download of model's gguf is compteted and llama is up. 
 
-```bash
 # 2. keys on disk — gitignored, chmod 600, never printed
 printf '%s' "<SALAD_API_KEY>" > deploy/salad_api.txt && chmod 600 deploy/salad_api.txt
 cp deploy/salad_api.txt claude/salad_api.txt          # the gateway stack reads its own copy
@@ -54,7 +53,6 @@ python3 utils/billing.py
 python3 utils/sl_admin.py start yours --min-bw-mbps 100
 python3 utils/sl_admin.py wait  yours
 claude/cl_salad https://<group>.salad.cloud    # group already live: proxy + claude only
-```
 
 Free by construction: 1–4 cost nothing, 5 is the only paid step, and the group auto-stops itself when the client connection dies (`--idle-shutdown heartbeat` + the `/.ssh` presence guard — `touch /.ssh` after SSH-ing into the container, `rm /.ssh` on the way out). `python3 utils/sl_admin.py describe yours --project your_project --group your_group` dumps the whole config of a group (image + digests, resources, GPU classes, CMD, probes, full env with secret values redacted, instances + SSH lines).
 
